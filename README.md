@@ -30,3 +30,10 @@ dotnet run --project Lab1
 ```bash
 dotnet run --project Lab2
 ```
+
+
+## Run Lab 3
+
+```bash
+dotnet run --project Lab3
+```
