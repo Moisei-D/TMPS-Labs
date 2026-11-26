@@ -61,6 +61,23 @@ public sealed class Player
         return true;
     }
 
+    public void ReplaceWeapon(IWeapon current, IWeapon replacement)
+    {
+        int index = _inventory.IndexOf(current);
+
+        if (index < 0)
+        {
+            throw new InvalidOperationException($"{current.Name} is not in the inventory.");
+        }
+
+        _inventory[index] = replacement;
+
+        if (EquippedWeapon == current)
+        {
+            EquippedWeapon = replacement;
+        }
+    }
+
     public void TakeDamage(int amount)
     {
         Health = Math.Max(0, Health - amount);

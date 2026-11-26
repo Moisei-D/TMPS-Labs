@@ -37,7 +37,7 @@ public sealed class CombatService
             {
                 player.CurrentRoom.PlaceLoot(enemy.Drop);
                 _output.WriteLine(
-                    $"It dropped: {enemy.Drop.Name}. Type 'take' to pick it up.",
+                    $"It dropped: {enemy.Drop.Name} ({enemy.Drop.MinimumDamage}-{enemy.Drop.MaximumDamage} damage). Type 'take' to pick it up.",
                     OutputColor.Yellow);
             }
 

@@ -8,6 +8,8 @@ public enum CommandType
     Stats,
     Take,
     Equip,
+    Enchant,
+    Progress,
     Help,
     Quit,
     Unknown

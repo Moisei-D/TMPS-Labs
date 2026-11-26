@@ -2,6 +2,7 @@ using TMPSLabs.Lab3.Abstractions;
 using TMPSLabs.Lab3.Configuration;
 using TMPSLabs.Lab3.Domain.Characters;
 using TMPSLabs.Lab3.Domain.Items;
+using TMPSLabs.Lab3.Domain.Items.Enchantments;
 using TMPSLabs.Lab3.Domain.World;
 using TMPSLabs.Lab3.Services;
 
@@ -10,6 +11,7 @@ namespace TMPSLabs.Lab3.Application;
 public sealed class Game
 {
     private readonly Player _player;
+    private readonly Dungeon _dungeon;
     private readonly CommandParser _commandParser;
     private readonly CombatService _combatService;
     private readonly MapRenderer _mapRenderer;
@@ -21,6 +23,7 @@ public sealed class Game
 
     public Game(
         Player player,
+        Dungeon dungeon,
         CommandParser commandParser,
         CombatService combatService,
         MapRenderer mapRenderer,
@@ -29,6 +32,7 @@ public sealed class Game
         IGameOutput output)
     {
         _player = player;
+        _dungeon = dungeon;
         _commandParser = commandParser;
         _combatService = combatService;
         _mapRenderer = mapRenderer;
@@ -91,6 +95,12 @@ public sealed class Game
                 break;
             case CommandType.Equip:
                 Equip(command.Argument);
+                break;
+            case CommandType.Enchant:
+                Enchant();
+                break;
+            case CommandType.Progress:
+                ShowProgress();
                 break;
             case CommandType.Help:
                 ShowHelp();
@@ -207,7 +217,40 @@ public sealed class Game
             return;
         }
 
-        _output.WriteLine($"You wield the {_player.EquippedWeapon.Name}.", OutputColor.Yellow);
+        IWeapon equipped = _player.EquippedWeapon;
+        _output.WriteLine(
+            $"You wield the {equipped.Name} ({equipped.MinimumDamage}-{equipped.MaximumDamage} damage).",
+            OutputColor.Yellow);
+    }
+
+    private void Enchant()
+    {
+        Enchantment? enchantment = _player.CurrentRoom.TakeEnchantment();
+
+        if (enchantment is null)
+        {
+            _output.WriteLine("Nothing here can enchant your weapon.");
+            return;
+        }
+
+        IWeapon original = _player.EquippedWeapon;
+        IWeapon enchanted = enchantment.ApplyTo(original);
+        _player.ReplaceWeapon(original, enchanted);
+
+        _output.WriteLine(
+            $"The {enchantment.Name} empowers your {original.Name}. " +
+            $"It is now a {enchanted.Name} ({enchanted.MinimumDamage}-{enchanted.MaximumDamage} damage).",
+            OutputColor.Green);
+    }
+
+    private void ShowProgress()
+    {
+        // The whole tree is described through the root, without the game
+        // knowing whether a node is a zone or a single room.
+        foreach (string line in _dungeon.Root.DescribeProgress())
+        {
+            _output.WriteLine(line, OutputColor.Cyan);
+        }
     }
 
     private void DescribeCurrentRoom()
@@ -225,7 +268,16 @@ public sealed class Game
 
         if (room.Loot is not null)
         {
-            _output.WriteLine($"Loot on the floor: {room.Loot.Name}.", OutputColor.Yellow);
+            _output.WriteLine(
+                $"Loot on the floor: {room.Loot.Name} ({room.Loot.MinimumDamage}-{room.Loot.MaximumDamage} damage).",
+                OutputColor.Yellow);
+        }
+
+        if (room.Enchantment is not null)
+        {
+            _output.WriteLine(
+                $"{room.Enchantment.Description} Type 'enchant' to use the {room.Enchantment.Name}.",
+                OutputColor.Green);
         }
 
         foreach (string line in _mapRenderer.Render(_player))
@@ -247,10 +299,11 @@ public sealed class Game
             $"{_player.Name}: {_player.Health}/{_player.MaximumHealth} HP",
             OutputColor.Green);
         _output.WriteLine(
-            "Weapons: " + string.Join(", ", _player.Inventory.Select(
-                weapon => weapon == _player.EquippedWeapon
-                    ? $"[{weapon.Name}]"
-                    : weapon.Name)),
+            "Weapons: " + string.Join(", ", _player.Inventory.Select(weapon =>
+            {
+                string label = $"{weapon.Name} ({weapon.MinimumDamage}-{weapon.MaximumDamage})";
+                return weapon == _player.EquippedWeapon ? $"[{label}]" : label;
+            })),
             OutputColor.Yellow);
     }
 
@@ -258,6 +311,6 @@ public sealed class Game
     {
         _output.WriteLine(
             "Commands: look, move <direction>, north/east/south/west, " +
-            "attack, take, equip <weapon>, stats, help, quit");
+            "attack, take, equip <weapon>, enchant, progress, stats, help, quit");
     }
 }

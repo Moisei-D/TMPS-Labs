@@ -39,6 +39,8 @@ public sealed class CommandParser
             "stats" => new GameCommand(CommandType.Stats),
             "take" or "pickup" => new GameCommand(CommandType.Take),
             "equip" => new GameCommand(CommandType.Equip, argument),
+            "enchant" => new GameCommand(CommandType.Enchant),
+            "progress" or "zones" => new GameCommand(CommandType.Progress),
             "help" => new GameCommand(CommandType.Help),
             "quit" or "exit" => new GameCommand(CommandType.Quit),
             _ => new GameCommand(CommandType.Unknown)
